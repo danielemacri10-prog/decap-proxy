@@ -39,10 +39,16 @@ const handleAuth = async (url: URL, env: Env) => {
 	const authorizationUri = oauth2.authorizeURL({
 		redirect_uri: `https://${url.hostname}/callback?provider=github`,
 		scope: repoScope,
-		state: randomHex(4), // 4 bytes -> 8 hex chars
+		state: randomHex(32), // unpredictable one-time OAuth state
 	});
 
-	return new Response(null, { headers: { location: authorizationUri }, status: 301 });
+	return new Response(null, {
+		headers: {
+			location: authorizationUri,
+			'set-cookie': `decap_oauth_state=${new URL(authorizationUri).searchParams.get('state')}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=300`,
+		},
+		status: 302,
+	});
 };
 
 const callbackScriptResponse = (status: string, token: string) => {
@@ -71,15 +77,21 @@ const callbackScriptResponse = (status: string, token: string) => {
 	);
 };
 
-const handleCallback = async (url: URL, env: Env) => {
+const handleCallback = async (url: URL, env: Env, request: Request) => {
 	const provider = url.searchParams.get('provider');
 	if (provider !== 'github') {
 		return new Response('Invalid provider', { status: 400 });
 	}
 
 	const code = url.searchParams.get('code');
-	if (!code) {
-		return new Response('Missing code', { status: 400 });
+	const returnedState = url.searchParams.get('state');
+	const cookieHeader = request.headers.get('Cookie') ?? '';
+	if (!code || !returnedState) {
+		return new Response('Missing OAuth code or state', { status: 400 });
+	}
+	const stateCookie = cookieHeader.match(/(?:^|;\\s*)decap_oauth_state=([^;]+)/)?.[1];
+	if (!stateCookie || stateCookie !== returnedState) {
+		return new Response('Invalid OAuth state. Please close this window and try again.', { status: 403 });
 	}
 
 	const oauth2 = createOAuth(env);
@@ -87,7 +99,9 @@ const handleCallback = async (url: URL, env: Env) => {
 		code,
 		redirect_uri: `https://${url.hostname}/callback?provider=github`,
 	});
-	return callbackScriptResponse('success', accessToken);
+	const response = callbackScriptResponse('success', accessToken);
+	response.headers.append('Set-Cookie', 'decap_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');
+	return response;
 };
 
 export default {
@@ -98,7 +112,7 @@ export default {
 			return handleAuth(url, env);
 		}
 		if (url.pathname === '/callback') {
-			return handleCallback(url, env);
+			return handleCallback(url, env, request);
 		}
 		return new Response('Hello 👋');
 	},
