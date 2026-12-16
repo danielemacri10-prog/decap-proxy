@@ -89,7 +89,7 @@ const handleCallback = async (url: URL, env: Env, request: Request) => {
 	if (!code || !returnedState) {
 		return new Response('Missing OAuth code or state', { status: 400 });
 	}
-	const stateCookie = cookieHeader.match(/(?:^|;\s*)decap_oauth_state=([^;]+)/)?.[1];
+	const stateCookie = cookieHeader.match(/(?:^|;\\s*)decap_oauth_state=([^;]+)/)?.[1];
 	if (!stateCookie || stateCookie !== returnedState) {
 		return new Response('Invalid OAuth state. Please close this window and try again.', { status: 403 });
 	}
@@ -108,6 +108,10 @@ export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(request.url);
     console.log(`url.pathname is ${url.pathname}`);
+    if (url.pathname === '/diagnostic') {
+      const id = env.GITHUB_OAUTH_ID ?? '';
+      return Response.json({ client_id_prefix: id.slice(0, 8), client_id_suffix: id.slice(-4), client_id_length: id.length });
+    }
 		if (url.pathname === '/auth') {
 			return handleAuth(url, env);
 		}
