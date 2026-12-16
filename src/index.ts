@@ -57,15 +57,21 @@ const callbackScriptResponse = (status: string, token: string) => {
 <html>
 <head>
   <script>
-    const receiveMessage = (message) => {
-      window.opener.postMessage(
-        'authorization:github:${status}:${JSON.stringify({ token })}',
-        '*'
-      );
-      window.removeEventListener("message", receiveMessage, false);
+    if (window.opener) {
+      const receiveMessage = (message) => {
+        window.opener.postMessage(
+          'authorization:github:${status}:${JSON.stringify({ token })}',
+          '*'
+        );
+        window.removeEventListener("message", receiveMessage, false);
+      };
+      window.addEventListener("message", receiveMessage, false);
+      window.opener.postMessage("authorizing:github", "*");
+    } else {
+      document.addEventListener("DOMContentLoaded", () => {
+        document.body.textContent = "Access completed. Close this window and start the login from the Decap CMS panel.";
+      });
     }
-    window.addEventListener("message", receiveMessage, false);
-    window.opener.postMessage("authorizing:github", "*");
   </script>
   <body>
     <p>Authorizing Decap...</p>
