@@ -95,7 +95,7 @@ const handleCallback = async (url: URL, env: Env, request: Request) => {
 	if (!code || !returnedState) {
 		return new Response('Missing OAuth code or state', { status: 400 });
 	}
-	const stateCookie = cookieHeader.match(/(?:^|;\\s*)decap_oauth_state=([^;]+)/)?.[1];
+	const stateCookie = cookieHeader.match(/(?:^|;\s*)decap_oauth_state=([^;]+)/)?.[1];
 	if (!stateCookie || stateCookie !== returnedState) {
 		return new Response('Invalid OAuth state. Please close this window and try again.', { status: 403 });
 	}
