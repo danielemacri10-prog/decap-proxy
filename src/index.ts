@@ -109,8 +109,17 @@ export default {
 		const url = new URL(request.url);
     console.log(`url.pathname is ${url.pathname}`);
     if (url.pathname === '/diagnostic') {
+      // Client ID is public by design; never return the OAuth client secret.
       const id = env.GITHUB_OAUTH_ID ?? '';
-      return Response.json({ client_id_prefix: id.slice(0, 8), client_id_suffix: id.slice(-4), client_id_length: id.length });
+      return Response.json(
+        {
+          diagnostic: 'oauth-runtime-check-v1',
+          client_id_prefix: id.slice(0, 8),
+          client_id_suffix: id.slice(-4),
+          client_id_length: id.length,
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
     }
 		if (url.pathname === '/auth') {
 			return handleAuth(url, env);
