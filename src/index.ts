@@ -79,7 +79,7 @@ const callbackScriptResponse = (status: string, token: string) => {
 
 const handleCallback = async (url: URL, env: Env, request: Request) => {
 	const provider = url.searchParams.get('provider');
-	if (provider !== 'github') {
+	if (provider && provider !== 'github') {
 		return new Response('Invalid provider', { status: 400 });
 	}
 
@@ -97,7 +97,7 @@ const handleCallback = async (url: URL, env: Env, request: Request) => {
 	const oauth2 = createOAuth(env);
 	const accessToken = await oauth2.getToken({
 		code,
-		redirect_uri: `https://${url.hostname}/callback?provider=github`,
+		redirect_uri: `https://${url.hostname}/callback`,
 	});
 	const response = callbackScriptResponse('success', accessToken);
 	response.headers.append('Set-Cookie', 'decap_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');
