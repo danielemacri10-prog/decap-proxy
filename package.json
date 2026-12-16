@@ -18,5 +18,6 @@
 		"vitest": "~4.1.0",
 		"wrangler": "^4.59.1"
 	},
-	"dependencies": {}
+	"dependencies": {},
+	"packageManager": "yarn@1.22.22"
 }
